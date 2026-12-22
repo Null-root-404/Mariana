@@ -1,0 +1,6 @@
+{
+  "name": "Apex Ballistics 3D",
+  "description": "A realistic 3D sniper shooting simulator with true aerodynamic ballistics, dynamic wind adjustments, MIL/MOA scope zeroing, and custom rifle upgrades.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,321 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --font-display: 'Newsreader', 'Noto Naskh Arabic', Georgia, serif;
+    --font-sans: 'Inter', 'Noto Naskh Arabic', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  ::selection {
+    background-color: rgba(125, 211, 252, 0.35);
+    color: #0f172a;
+  }
+
+  .dark ::selection {
+    background-color: rgba(56, 189, 248, 0.28);
+    color: #f8fafc;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  .dark,
+  .dark body,
+  .dark #root {
+    background-color: #0d1117;
+    color: #f1f5f9;
+  }
+
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes chipSetFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-chip-set {
+  animation: chipSetFade 220ms ease-out;
+}
+
+/* Refined thin scrollbars + smooth Android inertia scrolling (vertical containers only) */
+.chat-scrollbar {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+.chat-scrollbar::-webkit-scrollbar,
+.x-scroll-smooth::-webkit-scrollbar {
+  width: 6px;
+  height: 5px;
+}
+.chat-scrollbar::-webkit-scrollbar-track,
+.x-scroll-smooth::-webkit-scrollbar-track {
+  background: transparent;
+}
+.chat-scrollbar::-webkit-scrollbar-thumb,
+.x-scroll-smooth::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 3px;
+}
+.chat-scrollbar::-webkit-scrollbar-thumb:hover,
+.x-scroll-smooth::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.48);
+}
+
+/* Horizontal-only scrollable wrappers (tables, code blocks, math): NEVER trap vertical scroll */
+.x-scroll-smooth {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+}
+
+/* Markdown prose typography inside assistant responses */
+.md-prose {
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  letter-spacing: -0.004em;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.md-prose > *:first-child {
+  margin-top: 0;
+}
+.md-prose > *:last-child {
+  margin-bottom: 0;
+}
+.md-prose p {
+  margin: 0.7rem 0;
+  text-align: start;
+}
+.md-prose h1,
+.md-prose h2,
+.md-prose h3,
+.md-prose h4 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin-top: 1.35rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.34;
+  text-align: start;
+}
+.md-prose h1 {
+  font-size: 1.5rem;
+}
+.md-prose h2 {
+  font-size: 1.28rem;
+}
+.md-prose h3 {
+  font-size: 1.1rem;
+}
+.md-prose ul,
+.md-prose ol {
+  margin: 0.65rem 0;
+  padding-inline-start: 1.45rem;
+  list-style-position: outside;
+  text-align: start;
+}
+.md-prose ul ul,
+.md-prose ul ol,
+.md-prose ol ul,
+.md-prose ol ol {
+  margin: 0.3rem 0;
+}
+.md-prose ul {
+  list-style-type: disc;
+}
+.md-prose ul ul {
+  list-style-type: circle;
+}
+.md-prose ol {
+  list-style-type: decimal;
+}
+.md-prose ul.contains-task-list,
+.md-prose ol.contains-task-list {
+  list-style-type: none;
+  padding-inline-start: 0.2rem;
+}
+.md-prose li.task-list-item input[type='checkbox'] {
+  margin-inline-end: 0.45rem;
+  vertical-align: middle;
+}
+.md-prose li {
+  margin: 0.34rem 0;
+  text-align: start;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.md-prose li > p {
+  margin: 0.25rem 0;
+}
+/* Isolate inline runs so mixed English/numbers/symbols never scramble inside Urdu/Pashto */
+.md-prose :is(strong, em, b, i, del, mark) {
+  unicode-bidi: isolate;
+}
+.md-prose pre,
+.md-prose code {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.md-prose [dir='rtl'],
+.md-prose p:dir(rtl),
+.md-prose li:dir(rtl),
+.md-prose h1:dir(rtl),
+.md-prose h2:dir(rtl),
+.md-prose h3:dir(rtl),
+.md-prose h4:dir(rtl),
+.md-prose blockquote:dir(rtl) {
+  line-height: 2.0;
+  letter-spacing: 0;
+}
+.md-prose blockquote {
+  margin: 0.75rem 0;
+  padding: 0.55rem 0.95rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(100, 116, 139, 0.22);
+  background: rgba(100, 116, 139, 0.06);
+  font-style: italic;
+  text-align: start;
+}
+.md-prose hr {
+  margin: 1.1rem 0;
+  border: none;
+  border-top: 1px solid rgba(100, 116, 139, 0.2);
+}
+.md-prose a {
+  color: #0284c7;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+.dark .md-prose a {
+  color: #38bdf8;
+}
+.md-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+.md-prose th,
+.md-prose td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.18);
+  border-inline-end: 1px solid rgba(100, 116, 139, 0.14);
+  text-align: start;
+  vertical-align: top;
+  min-width: 88px;
+  max-width: 300px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.md-prose th:last-child,
+.md-prose td:last-child {
+  border-inline-end: none;
+}
+.md-prose tbody tr:last-child td {
+  border-bottom: none;
+}
+.md-prose th {
+  font-weight: 600;
+  background: rgba(100, 116, 139, 0.08);
+  color: #0f172a;
+}
+.dark .md-prose th {
+  background: rgba(148, 163, 184, 0.1);
+  color: #f1f5f9;
+}
+.md-prose th:dir(rtl),
+.md-prose td:dir(rtl) {
+  line-height: 1.82;
+  letter-spacing: 0;
+}
+.md-prose tbody tr:nth-child(even) {
+  background: rgba(100, 116, 139, 0.03);
+}
+.dark .md-prose tbody tr:nth-child(even) {
+  background: rgba(148, 163, 184, 0.035);
+}
+.md-prose strong {
+  font-weight: 700;
+  color: #0f172a;
+}
+.dark .md-prose strong {
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body,
+  #root,
+  main {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .print-canvas {
+    overflow: visible !important;
+    height: auto !important;
+  }
+}

@@ -1,0 +1,186 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core reusable primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+    function isValidLiveVoice(v) {
+      return v in ['despina', 'sulafat', 'achernar', 'algieba', 'charon', 'achird'];
+    }
+    function isValidThinkingLevel(v) {
+      return v in ['low', 'medium', 'high'];
+    }
+    function isValidPersonaId(v) {
+      return v in ['assistant', 'concise', 'tutor', 'coder', 'custom'];
+    }
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // Validation blueprint: UserSettings
+    function isValidUserSettings(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.darkMode is bool
+        && data.liveVoice is string
+        && isValidLiveVoice(data.liveVoice)
+        && data.defaultThinkingLevel is string
+        && isValidThinkingLevel(data.defaultThinkingLevel)
+        && data.defaultWebSearch is bool
+        && data.nickname is string
+        && data.nickname.size() <= 80
+        && data.roleOrField is string
+        && data.roleOrField.size() <= 120
+        && isValidStringList(data.traits, 6)
+        && data.notes is string
+        && data.notes.size() <= 600
+        && isValidStringList(data.memoryFacts, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: Conversation
+    function isValidConversation(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.personaId is string
+        && isValidPersonaId(data.personaId)
+        && data.customInstruction is string
+        && data.customInstruction.size() <= 2000
+        && data.thinkingLevel is string
+        && isValidThinkingLevel(data.thinkingLevel)
+        && data.webSearchEnabled is bool
+        && data.deepResearchEnabled is bool
+        && data.pinned is bool
+        && data.isVoiceCall is bool
+        && data.focusMode is string
+        && data.focusMode.size() <= 32
+        && (data.createdAtMs is int || data.createdAtMs is float)
+        && data.createdAtMs >= 0
+        && (data.updatedAtMs is int || data.updatedAtMs is float)
+        && data.updatedAtMs >= 0
+        && data.messages is list
+        && data.messages.size() <= 200
+        && (data.messages.size() == 0 || data.messages[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private per-user settings, personalization & memory facts
+    match /users/{userId}/profile/settings {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll([
+          'ownerId', 'darkMode', 'liveVoice', 'defaultThinkingLevel',
+          'defaultWebSearch', 'nickname', 'roleOrField', 'traits',
+          'notes', 'memoryFacts', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'darkMode', 'liveVoice', 'defaultThinkingLevel',
+          'defaultWebSearch', 'nickname', 'roleOrField', 'traits',
+          'notes', 'memoryFacts', 'createdAt', 'updatedAt'
+        ])
+        && isValidUserSettings(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'darkMode', 'liveVoice', 'defaultThinkingLevel',
+          'defaultWebSearch', 'nickname', 'roleOrField', 'traits',
+          'notes', 'memoryFacts', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+    }
+
+    // Private per-user synced conversations
+    match /users/{userId}/conversations/{conversationId} {
+      allow get: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+      allow list: if isValidId(userId)
+        && isOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(conversationId)
+        && incoming().keys().hasAll([
+          'ownerId', 'title', 'personaId', 'customInstruction',
+          'thinkingLevel', 'webSearchEnabled', 'deepResearchEnabled',
+          'pinned', 'isVoiceCall', 'focusMode', 'createdAtMs',
+          'updatedAtMs', 'messages', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'title', 'personaId', 'customInstruction',
+          'thinkingLevel', 'webSearchEnabled', 'deepResearchEnabled',
+          'pinned', 'isVoiceCall', 'focusMode', 'createdAtMs',
+          'updatedAtMs', 'messages', 'createdAt', 'updatedAt'
+        ])
+        && isValidConversation(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(conversationId)
+        && isValidConversation(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'pinned', 'updatedAtMs', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'personaId', 'customInstruction', 'thinkingLevel',
+            'webSearchEnabled', 'deepResearchEnabled', 'pinned',
+            'isVoiceCall', 'focusMode', 'updatedAtMs', 'messages', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(conversationId);
+    }
+  }
+}

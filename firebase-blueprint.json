@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "User Settings",
+      "description": "Synced user preferences, personalization profile, and memory facts stored privately per authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID owning this settings document."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Preferred visual theme."
+        },
+        "liveVoice": {
+          "type": "string",
+          "enum": ["despina", "sulafat", "achernar", "algieba", "charon", "achird"],
+          "description": "Selected live voice identifier."
+        },
+        "defaultThinkingLevel": {
+          "type": "string",
+          "enum": ["low", "medium", "high"],
+          "description": "Default reasoning depth for new chats."
+        },
+        "defaultWebSearch": {
+          "type": "boolean",
+          "description": "Whether live web search is enabled by default."
+        },
+        "nickname": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "User's preferred name."
+        },
+        "roleOrField": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User's work or study field."
+        },
+        "traits": {
+          "type": "array",
+          "description": "Up to 6 selected assistant communication traits."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Optional personalization notes."
+        },
+        "memoryFacts": {
+          "type": "array",
+          "description": "Up to 40 concise user memory facts."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were first synced."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "darkMode",
+        "liveVoice",
+        "defaultThinkingLevel",
+        "defaultWebSearch",
+        "nickname",
+        "roleOrField",
+        "traits",
+        "notes",
+        "memoryFacts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Synced conversation document owned privately by a single authenticated user. Large binary media payloads are excluded before cloud storage.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID owning this conversation."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Conversation title."
+        },
+        "personaId": {
+          "type": "string",
+          "enum": ["assistant", "concise", "tutor", "coder", "custom"],
+          "description": "Persona preset identifier."
+        },
+        "customInstruction": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional custom persona instruction."
+        },
+        "thinkingLevel": {
+          "type": "string",
+          "enum": ["low", "medium", "high"],
+          "description": "Response mode used in this conversation."
+        },
+        "webSearchEnabled": {
+          "type": "boolean",
+          "description": "Whether web search is enabled for this conversation."
+        },
+        "deepResearchEnabled": {
+          "type": "boolean",
+          "description": "Whether Deep Research mode is enabled for this conversation."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether this conversation is pinned in the sidebar."
+        },
+        "isVoiceCall": {
+          "type": "boolean",
+          "description": "Whether this conversation originated from a live voice call."
+        },
+        "focusMode": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional active focus mode ID (empty string if none)."
+        },
+        "createdAtMs": {
+          "type": "number",
+          "description": "Original client creation timestamp in milliseconds."
+        },
+        "updatedAtMs": {
+          "type": "number",
+          "description": "Last client modification timestamp in milliseconds for deterministic sorting and conflict resolution."
+        },
+        "messages": {
+          "type": "array",
+          "description": "Bounded list of up to 200 compact message objects without raw base64 media payloads."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when conversation was first synced."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when conversation was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "personaId",
+        "customInstruction",
+        "thinkingLevel",
+        "webSearchEnabled",
+        "deepResearchEnabled",
+        "pinned",
+        "isVoiceCall",
+        "focusMode",
+        "createdAtMs",
+        "updatedAtMs",
+        "messages",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/settings": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Private user settings, personalization, and memory facts scoped strictly to the owning user."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Private user conversation documents synced across devices without raw binary attachments."
+    }
+  }
+}
